@@ -1,0 +1,171 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "afb4e4a0",
+   "metadata": {},
+   "source": [
+    "# Text Generation using LSTM\n",
+    "This notebook demonstrates a simple LSTM-based text generation model that generates coherent paragraphs based on user prompts."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "d5b3cc2b",
+   "metadata": {},
+   "source": [
+    "## 1. Import Libraries"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "18293242",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "\n",
+    "import numpy as np\n",
+    "import tensorflow as tf\n",
+    "from tensorflow.keras.models import Sequential\n",
+    "from tensorflow.keras.layers import LSTM, Dense, Embedding\n",
+    "from tensorflow.keras.preprocessing.text import Tokenizer\n",
+    "from tensorflow.keras.preprocessing.sequence import pad_sequences\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "0ef83c0b",
+   "metadata": {},
+   "source": [
+    "## 2. Sample Training Data"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "6f7ad734",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "\n",
+    "corpus = [\n",
+    "    \"Digital marketing involves SEO, content marketing, and analytics.\",\n",
+    "    \"SEO helps websites rank higher on search engines.\",\n",
+    "    \"Content marketing focuses on creating valuable content.\",\n",
+    "    \"Analytics helps marketers measure performance and improve strategies.\"\n",
+    "]\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "070a9e63",
+   "metadata": {},
+   "source": [
+    "## 3. Text Preprocessing"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "fb62439c",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "\n",
+    "tokenizer = Tokenizer()\n",
+    "tokenizer.fit_on_texts(corpus)\n",
+    "\n",
+    "sequences = []\n",
+    "for line in corpus:\n",
+    "    encoded = tokenizer.texts_to_sequences([line])[0]\n",
+    "    for i in range(1, len(encoded)):\n",
+    "        sequences.append(encoded[:i+1])\n",
+    "\n",
+    "max_len = max(len(seq) for seq in sequences)\n",
+    "sequences = pad_sequences(sequences, maxlen=max_len, padding='pre')\n",
+    "\n",
+    "X = sequences[:, :-1]\n",
+    "y = sequences[:, -1]\n",
+    "vocab_size = len(tokenizer.word_index) + 1\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "82fce230",
+   "metadata": {},
+   "source": [
+    "## 4. Build LSTM Model"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "329318a3",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "\n",
+    "model = Sequential([\n",
+    "    Embedding(vocab_size, 50, input_length=max_len-1),\n",
+    "    LSTM(100),\n",
+    "    Dense(vocab_size, activation='softmax')\n",
+    "])\n",
+    "\n",
+    "model.compile(loss='sparse_categorical_crossentropy', optimizer='adam', metrics=['accuracy'])\n",
+    "model.summary()\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "dc7ecdab",
+   "metadata": {},
+   "source": [
+    "## 5. Train Model"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "4f27cf4a",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "\n",
+    "model.fit(X, y, epochs=200, verbose=0)\n",
+    "print(\"Training completed\")\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "f3b7c361",
+   "metadata": {},
+   "source": [
+    "## 6. Text Generation Function"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "9e42abf2",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "\n",
+    "def generate_text(seed_text, next_words=30):\n",
+    "    for _ in range(next_words):\n",
+    "        encoded = tokenizer.texts_to_sequences([seed_text])[0]\n",
+    "        encoded = pad_sequences([encoded], maxlen=max_len-1, padding='pre')\n",
+    "        pred = model.predict(encoded, verbose=0)\n",
+    "        next_word = tokenizer.index_word[np.argmax(pred)]\n",
+    "        seed_text += \" \" + next_word\n",
+    "    return seed_text\n",
+    "\n",
+    "print(generate_text(\"Digital marketing\"))\n"
+   ]
+  }
+ ],
+ "metadata": {},
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
